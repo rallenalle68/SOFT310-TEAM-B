@@ -1,7 +1,7 @@
 # Test Coverage Report (Issue #34)
 
 Owner: Kieron Kankam
-Measured: 3 December 2026, on branch `kieron-coverage-report` (main + this PR)
+Measured: 4 December 2026, on branch `kieron-coverage-report` (main, including #39, plus this PR)
 
 ## 1. How coverage is measured
 
@@ -25,7 +25,10 @@ JaCoCo counter to course term mapping:
 |---|---|---|---|
 | `DiscountServiceTest` | 30 | 0 | 0 |
 | `OrderProcessorTest` | 8 | 0 | 0 |
-| **Total** | **38** | **0** | **0** |
+| `OrderTest` | 9 | 0 | 0 |
+| `CustomerTest` | 7 | 0 | 0 |
+| `ItemTest` | 4 | 0 | 0 |
+| **Total** | **58** | **0** | **0** |
 
 ## 3. Coverage results
 
@@ -34,12 +37,12 @@ JaCoCo counter to course term mapping:
 | `DiscountService` | 29/29 (100%) | 26/26 (100%) | 126/126 (100%) | 2/2 |
 | `OrderProcessor` | 31/31 (100%) | 10/10 (100%) | 146/146 (100%) | 2/2 |
 | `ShippingService` | 10/15 (67%) | 6/10 (60%) | 44/56 (79%) | 2/2 |
-| `Order` | 17/20 (85%) | 2/4 (50%) | 64/76 (84%) | 8/10 |
-| `Customer` | 13/16 (81%) | 2/4 (50%) | 41/53 (77%) | 6/8 |
-| `Item` | 10/12 (83%) | 1/2 (50%) | 28/36 (78%) | 4/5 |
+| `Order` | 18/20 (90%) | 4/4 (100%) | 69/76 (91%) | 8/10 |
+| `Customer` | 14/16 (88%) | 4/4 (100%) | 46/53 (87%) | 6/8 |
+| `Item` | 12/12 (100%) | 2/2 (100%) | 36/36 (100%) | 5/5 |
 | `CustomerTier` | 5/5 (100%) | n/a | 27/27 (100%) | 1/1 |
 | `OrderProcessingException` | 2/2 (100%) | n/a | 4/4 (100%) | 1/1 |
-| **Total** | **117/130 (90.0%)** | **47/56 (83.9%)** | **480/524 (91.6%)** | **26/31 (83.9%)** |
+| **Total** | **121/130 (93.1%)** | **52/56 (92.9%)** | **498/524 (95.0%)** | **27/31 (87.1%)** |
 
 ### Against the targets from the progress presentation
 
@@ -48,7 +51,7 @@ JaCoCo counter to course term mapping:
 | Statement coverage of core functions | 100% | **Met** for `calculateDiscountPercentage` and `processOrder`. `calculateShippingCost` is at 67% |
 | Branch coverage of core functions | 100% of feasible branches | **Met** for `calculateDiscountPercentage` and `processOrder`. `calculateShippingCost` is at 60% |
 | Loop coverage | Entry, iterations and exit | **Met** for every loop in the code (section 4) |
-| All passing | — | 38/38 pass |
+| All passing | — | 58/58 pass |
 
 ## 4. Loop coverage (checked by hand)
 
@@ -63,15 +66,14 @@ JaCoCo counter to course term mapping:
 | Class | Missed code | Test that would cover it | Issue |
 |---|---|---|---|
 | `ShippingService` | `REGIONAL` case, `INTERNATIONAL` case, unknown zone exception, free-shipping check for a non-domestic order over $150 | Shipping tests: each zone, unknown zone, $49.99 / $50 / $149.99 / $150 boundaries | #31 (Justice) |
-| `Order` | `addItem` with quantity 0 or 51 (exception), `getOrderId`, `setExpressFee` | Quantity boundaries 0, 1, 50, 51; express fee added to shipping | #32 (Omar), #31 |
-| `Customer` | Age below 0 or above 120 (exception), `getId`, `setTier` | Age boundaries -1, 0, 120, 121 | #32 (Omar) |
-| `Item` | Price of 0 or less (exception), `getSku` | Price boundaries 0, 0.01 | #32 (Omar) |
+| `Order` | `getOrderId`, `setExpressFee` | An express-fee shipping test would cover `setExpressFee` | #31 (Justice) |
+| `Customer` | `getId`, `setTier` | Simple getters and setters, not used by any business rule | none needed |
 
-Once #31 and #32 are merged, all four classes should reach full line and branch coverage. `ShippingService` is the only core function still below target, so #31 is the priority before the final presentation.
+The validation tests from #32 brought every branch in `Order`, `Customer` and `Item` to 100%, including the out-of-range quantity, age and price exceptions. The only branches still missed in the whole system (4 of 56) are all in `ShippingService`, so #31 is the last thing needed to hit the 100% branch target before the final presentation.
 
 ## 6. Observations
 
 - The two most complex functions, `calculateDiscountPercentage` (13 decision points, 26 branches) and `processOrder` (5 decision points including its 2 loops, 10 branches), are fully covered.
-- All of the uncovered code is input validation or a shipping zone other than `DOMESTIC`. Every current test ships domestically, so the shipping tests are the gap, not a weakness in the tests that exist.
+- Every remaining gap is a shipping zone other than `DOMESTIC` or a trivial getter or setter. Every current test ships domestically, so the shipping tests are the gap, not a weakness in the tests that exist.
 - The zero-iteration case of the `OrderProcessor` loops cannot be reached because `processOrder` rejects an empty order first. That is a design guard, and the report should list it as infeasible rather than missing.
 - No test has failed so far, so the suite has found no defects in the paths it covers.
