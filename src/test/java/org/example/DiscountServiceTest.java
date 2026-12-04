@@ -159,6 +159,13 @@ class DiscountServiceTest {
     }
 
     @Test
+    void testEmptyOrderSkipsBulkLoop() {
+        // Loop coverage: bulk-count loop runs zero times (one and many are covered below)
+        Order order = new Order("O000", baseCustomer(), "DOMESTIC");
+        assertEquals(0.0, discountService.calculateDiscountPercentage(order, 0.0), DELTA);
+    }
+
+    @Test
     void testBulk20ItemsFivePercent() {
         Order order = new Order("O003", baseCustomer(), "DOMESTIC");
         order.addItem(new Item("SKU1", "CLOTHING", 5.0, false), 20);

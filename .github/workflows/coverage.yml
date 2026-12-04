@@ -1,0 +1,66 @@
+name: Tests and Coverage
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Run JUnit tests with JaCoCo
+        run: ./gradlew test jacocoTestReport --no-daemon
+
+      - name: Build coverage summary
+        if: always()
+        run: |
+          CSV=build/reports/jacoco/test/jacocoTestReport.csv
+          {
+            echo "## JaCoCo coverage"
+            echo ""
+            echo "| Class | Instructions | Branches | Lines | Methods |"
+            echo "|---|---|---|---|---|"
+            awk -F, 'NR>1 {
+              ic=$5; im=$4; bc=$7; bm=$6; lc=$9; lm=$8; mc=$13; mm=$12
+              ti+=ic; tim+=im; tb+=bc; tbm+=bm; tl+=lc; tlm+=lm; tm+=mc; tmm+=mm
+              printf "| %s | %s/%s | %s/%s | %s/%s | %s/%s |\n", $3, ic, ic+im, bc, bc+bm, lc, lc+lm, mc, mc+mm
+            } END {
+              printf "| **TOTAL** | %d/%d (%.1f%%) | %d/%d (%.1f%%) | %d/%d (%.1f%%) | %d/%d (%.1f%%) |\n",
+                ti, ti+tim, 100*ti/(ti+tim), tb, tb+tbm, (tb+tbm)?100*tb/(tb+tbm):100, tl, tl+tlm, 100*tl/(tl+tlm), tm, tm+tmm, 100*tm/(tm+tmm)
+            }' "$CSV"
+            echo ""
+            echo "### Test results"
+            echo ""
+            for f in build/test-results/test/*.xml; do
+              grep -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" \
+                | sed -E 's/<testsuite name="([^"]*)" tests="([0-9]*)" skipped="([0-9]*)" failures="([0-9]*)" errors="([0-9]*)"/- \1: \2 tests, \4 failures, \5 errors, \3 skipped/'
+            done
+          } > coverage-summary.md
+          cat coverage-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload HTML coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-html-report
+          path: build/reports/jacoco/test/html
+
+      - name: Comment coverage on pull request
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file coverage-summary.md
