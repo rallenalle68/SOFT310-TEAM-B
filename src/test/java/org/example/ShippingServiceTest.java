@@ -43,6 +43,13 @@ class ShippingServiceTest {
     }
 
     @Test
+    void testNoFreeShippingForRegionalAt150() {
+        // CFG path 1T-2F-4F-6T-7-11F-13: free shipping is DOMESTIC only
+        Order order = createOrder("REGIONAL", 0);
+        assertEquals(25.0, shippingService.calculateShippingCost(order, 150));
+    }
+
+    @Test
     void testDomesticShippingBelowFreeShippingThreshold() {
         Order order = createOrder("DOMESTIC", 0);
         assertEquals(10.0, shippingService.calculateShippingCost(order, 149.99));
